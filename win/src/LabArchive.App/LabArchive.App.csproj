@@ -18,7 +18,7 @@
     <!-- XAML tooling emits advisory warnings that must not block packaging. -->
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <!-- WinUI generates fields in InitializeComponent; nullable analysis cannot see them. -->
-    <Nullable>disable</Nullable>
+    <Nullable>annotations</Nullable>
     <Version>$(WinVersion)</Version>
     <AssemblyVersion>$(WinVersion).0</AssemblyVersion>
     <FileVersion>$(WinVersion).0</FileVersion>

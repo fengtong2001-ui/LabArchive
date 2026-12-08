@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Runtime.InteropServices;
 
 namespace LabArchive.App;
 
@@ -9,4 +10,8 @@ public static class AppInfo
         (Assembly.GetExecutingAssembly()
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
             ?? "0.0.0").Split('+')[0];
+
+    /// <summary>Architecture token of the release asset this build downloads.</summary>
+    public static string AssetArchitecture { get; } =
+        RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "arm64" : "x64";
 }

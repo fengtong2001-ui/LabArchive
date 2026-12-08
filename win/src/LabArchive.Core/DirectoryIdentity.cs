@@ -1,6 +1,3 @@
-using System.Runtime.InteropServices;
-using Microsoft.Win32.SafeHandles;
-
 namespace LabArchive.Core;
 
 /// <summary>
@@ -49,42 +46,12 @@ internal sealed class PlatformIdentitySource : IDirectoryIdentitySource
 
 internal static class WindowsIdentity
 {
-    private const uint FileFlagBackupSemantics = 0x02000000;
-    private const uint FileFlagOpenReparsePoint = 0x00200000;
-    private const uint OpenExisting = 3;
-    private const uint FileShareAll = 0x7;
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct ByHandleFileInformation
-    {
-        public uint FileAttributes;
-        public uint CreationTimeLow, CreationTimeHigh;
-        public uint LastAccessTimeLow, LastAccessTimeHigh;
-        public uint LastWriteTimeLow, LastWriteTimeHigh;
-        public uint VolumeSerialNumber;
-        public uint FileSizeHigh, FileSizeLow;
-        public uint NumberOfLinks;
-        public uint FileIndexHigh, FileIndexLow;
-    }
-
-    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-    private static extern SafeFileHandle CreateFileW(
-        string name, uint access, uint share, IntPtr security, uint disposition, uint flags, IntPtr template);
-
-    [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern bool GetFileInformationByHandle(
-        SafeFileHandle handle, out ByHandleFileInformation information);
-
     public static DirectoryIdentity? TryGet(string fullPath)
     {
-        using SafeFileHandle handle = CreateFileW(
-            fullPath, 0, FileShareAll, IntPtr.Zero, OpenExisting,
-            FileFlagBackupSemantics | FileFlagOpenReparsePoint, IntPtr.Zero);
-        if (handle.IsInvalid) return null;
-        if (!GetFileInformationByHandle(handle, out ByHandleFileInformation info)) return null;
-        if ((info.FileAttributes & (uint)FileAttributes.Directory) == 0) return null;
-        if ((info.FileAttributes & (uint)FileAttributes.ReparsePoint) != 0) return null;
-        ulong index = ((ulong)info.FileIndexHigh << 32) | info.FileIndexLow;
-        return new DirectoryIdentity(info.VolumeSerialNumber, index);
+        WindowsFile.Information? info = WindowsFile.TryRead(fullPath);
+        if (info is null) return null;
+        if ((info.Value.FileAttributes & (uint)FileAttributes.Directory) == 0) return null;
+        if ((info.Value.FileAttributes & (uint)FileAttributes.ReparsePoint) != 0) return null;
+        return new DirectoryIdentity(info.Value.VolumeSerialNumber, info.Value.Index);
     }
 }

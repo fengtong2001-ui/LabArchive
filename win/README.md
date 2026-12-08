@@ -6,7 +6,7 @@ Windows 版走独立版本线（`0.x`），macOS 继续 `1.x`。两者共用同�
 
 ```
 LabArchive-1.0.5.zip               macOS
-LabArchive-win-0.1.1-x64.zip       Windows（绿色免安装）
+LabArchive-win-0.3.0-x64.zip       Windows（绿色免安装）
 ```
 
 ## 目录
@@ -57,17 +57,25 @@ pwsh win/build/publish.ps1
 | `Preview.swift`（表格与文本部分） | `Core/DelimitedTable.cs`、`Core/DelimitedPreview.cs`、`Core/TextFile.cs`、`Core/TextPreviewReader.cs` | 已完成（保真 CSV 往返、编码校验、截断预览） |
 | `Entry` / 文件类型 | `Core/Entry.cs`、`Core/FileTypes.cs` | 已完成 |
 | `WorkbookEdit.swift`、`ArchiveFormula.swift`、`SheetStyle.swift`、`XLSXFormulaStorage.swift` | `Core/Workbook*.cs` | 待移植 |
-| `OriginalSave.swift` | `Core/OriginalSave.cs` | 待移植（备份 + 原子替换） |
-| `ArchiveApp.swift` | `App/` 主窗口 | 骨架 |
-| `Preview.swift`（图片/PDF/Office） | `App/` 预览面板 | 待实现 |
-| `ArchiveDocumentEdit.swift`、`SheetGrid.swift`、`FormulaPointing.swift` | `App/` 编辑器 | 待实现 |
+| `OriginalSave.swift` | `Core/OriginalSave.cs`、`Core/SourceStamp.cs` | 已完成（备份 + 原子替换、身份戳、复核） |
+| `ArchiveApp.swift` | `App/` 主窗口 | 已完成（文件夹树、分组列表、多词搜索、类型筛选、排序、含子目录开关） |
+| `Preview.swift`（图片/PDF/Office） | `App/` 预览面板 | 文本、CSV/TSV 表格、图片已完成；PDF 与 Office 未实现 |
+| `ArchiveDocumentEdit.swift`、`SheetGrid.swift`、`FormulaPointing.swift` | `App/` 编辑器 | 文本与 CSV/TSV 已完成；XLSX 未移植 |
 | `ImageJReceipt.swift`、`ExperimentDestination.swift` | `Core/ImageJ*.cs` | 待移植 |
 | `SpecialistFormats.swift`、`NativeRoundTrip.swift` | `Core/` 路由 | 待移植 |
-| `UpdateCheck.swift`、`ReleaseNotes.swift` | `Core/UpdateCheck.cs` | 已完成（公告解析、版本比较、按平台拼附件名；界面待接） |
+| `UpdateCheck.swift`、`ReleaseNotes.swift` | `Core/UpdateCheck.cs` | 已完成（公告解析、版本比较、按平台拼附件名，界面已接） |
 | `qa/*Cases.swift` | `tests/LabArchive.Core.Tests/` | 已移植 CSV、文本编码、扫描相关用例 |
 
 ## 已验证 / 未验证
 
 已验证（本机 macOS，`dotnet test`）：核心库的 CSV/TSV 方言、原样字节保留、UTF-8/UTF-16 BOM 校验、截断预览、扫描分组、多词搜索、目录替换检测、自然排序。
 
-未验证：WinUI 界面、Windows 下的文件系统身份（`GetFileInformationByHandle`）、打包脚本的实际产物。这些需要 Windows 机器或 CI 跑一次。
+已验证（本机 Windows，`dotnet test`）：上述全部用例，另外还有 Windows 下的文件系统身份（`GetFileInformationByHandle`）、备份与原子替换。
+
+已验证（本机 Windows，手动操作界面）：打开档案、文件夹树、分组列表、多词搜索、按类型筛选（与搜索叠加生效）、文本预览、CSV/TSV 表格预览（逗号与分号两种方言）、图片预览、进入编辑、修改单元格后保存到原文件（备份生成且内容为改动前版本，其余行原样保留）、保存后列表与预览自动刷新、升级后弹出更新公告。
+
+未验证：排序下拉框、另存副本、用默认应用打开、在资源管理器中显示、更新检查的真实联网流程。
+
+未实现：PDF 与 Office（Word/PPT/XLSX）内嵌预览、XLSX 工作簿编辑、Prism/ImageJ 等原版软件回写。
+
+已知差距：备份文件夹的私有性。macOS 版会拒绝不属于当前用户或对同组可写的备份文件夹，Windows 版没有对应检查——目录只要是档案根内的真实文件夹就接受。

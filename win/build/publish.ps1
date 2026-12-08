@@ -23,8 +23,8 @@ New-Item -ItemType Directory -Path $publish -Force | Out-Null
 $project = Join-Path $winRoot "src/LabArchive.App/LabArchive.App.csproj"
 $platform = if ($Runtime -eq "win-arm64") { "ARM64" } else { "x64" }
 
-# The XAML resource task (MrtCore PriGen) lives in the Visual Studio MSBuild tree, not in the
-# .NET SDK, so a plain `dotnet publish` cannot build a WinUI 3 app.
+# Visual Studio MSBuild is preferred because that is what CI packages with; `dotnet publish`
+# produces the same portable output when MSBuild is missing or cannot resolve the .NET SDK.
 function Find-VsMSBuild {
     $vswhere = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vswhere.exe"
     if (-not (Test-Path $vswhere)) { return $null }
@@ -34,10 +34,26 @@ function Find-VsMSBuild {
     return $null
 }
 
+# `dotnet` on PATH may be a runtime-only install that has no SDK, so pick an install that reports one.
+function Resolve-DotNet {
+    $candidates = @()
+    if ($env:DOTNET_ROOT) { $candidates += (Join-Path $env:DOTNET_ROOT "dotnet.exe") }
+    $onPath = Get-Command dotnet -ErrorAction SilentlyContinue
+    if ($onPath) { $candidates += $onPath.Source }
+    $candidates += (Join-Path $env:USERPROFILE ".dotnet\dotnet.exe")
+    foreach ($candidate in $candidates) {
+        if (-not (Test-Path $candidate)) { continue }
+        $sdks = & $candidate --list-sdks 2>$null
+        if ($LASTEXITCODE -eq 0 -and $sdks) { return $candidate }
+    }
+    return $null
+}
+
 # win/global.json pins .NET 8 for the restore that runs inside MSBuild as well.
 Push-Location $winRoot
 try {
     $msbuild = Find-VsMSBuild
+    $published = $false
     if ($msbuild) {
         Write-Output "Using MSBuild: $msbuild"
         & $msbuild $project `
@@ -51,13 +67,17 @@ try {
             /p:WindowsAppSDKSelfContained=true `
             /p:WinVersion=$version `
             "/p:PublishDir=$publish\"
-        if ($LASTEXITCODE -ne 0) { throw "MSBuild publish failed." }
+        $published = ($LASTEXITCODE -eq 0)
+        if (-not $published) { Write-Output "MSBuild publish failed; falling back to dotnet publish." }
     }
-    else {
-        Write-Output "Using dotnet publish (no Visual Studio MSBuild found)."
-        dotnet publish $project `
+    if (-not $published) {
+        $dotnet = Resolve-DotNet
+        if (-not $dotnet) { throw "No usable MSBuild and no .NET SDK found." }
+        Write-Output "Using dotnet publish: $dotnet"
+        & $dotnet publish $project `
             -c Release `
             -r $Runtime `
+            -p:Platform=$platform `
             --self-contained true `
             -p:WindowsPackageType=None `
             -p:WindowsAppSDKSelfContained=true `

@@ -4,37 +4,267 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Title="实验档案">
 
-    <Grid>
+    <Grid x:Name="RootGrid">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <Grid Grid.Row="0" Padding="16,12">
+        <!-- Toolbar -->
+        <Grid Grid.Row="0" Padding="12,8" ColumnSpacing="8">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <Border Width="28" Height="28" CornerRadius="8"
-                    Background="{ThemeResource AccentFillColorDefaultBrush}" />
-            <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
-                <TextBlock Text="实验档案" Style="{ThemeResource BodyStrongTextBlockStyle}" />
-                <TextBlock x:Name="VersionText" Style="{ThemeResource CaptionTextBlockStyle}"
-                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-            </StackPanel>
+
+            <Button x:Name="OpenButton" Content="打开档案…" Click="OnOpenClick" />
+            <Button x:Name="RefreshButton" Grid.Column="1" Content="刷新" Click="OnRefreshClick" IsEnabled="False" />
+            <ProgressRing x:Name="BusyRing" Grid.Column="2" Width="18" Height="18"
+                          VerticalAlignment="Center" IsActive="False" />
+            <TextBlock x:Name="RootText" Grid.Column="3" VerticalAlignment="Center"
+                       Visibility="Collapsed"
+                       TextTrimming="CharacterEllipsis" MaxLines="1"
+                       Style="{ThemeResource CaptionTextBlockStyle}"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            <TextBox x:Name="SearchBox" Grid.Column="4" Width="240"
+                     PlaceholderText="搜索文件名或路径，多个词用空格分隔"
+                     TextChanged="OnSearchChanged" />
+            <ComboBox x:Name="KindBox" Grid.Column="5" MinWidth="120"
+                      SelectionChanged="OnKindChanged" />
+            <ComboBox x:Name="SortBox" Grid.Column="6" MinWidth="120"
+                      SelectionChanged="OnSortChanged" />
+            <Button x:Name="SpecialistButton" Grid.Column="8" Content="专用格式"
+                    Click="OnSpecialistPreviewClick" IsEnabled="False" />
+            <Button x:Name="UpdateButton" Grid.Column="9" Content="检查更新"
+                    Click="OnCheckUpdateClick" />
         </Grid>
 
-        <TextBlock Grid.Row="1" Margin="16"
-                   HorizontalAlignment="Center" VerticalAlignment="Center"
-                   Style="{ThemeResource SubtitleTextBlockStyle}"
-                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                   Text="请选择一个实验档案文件夹开始浏览" />
+        <!-- Three panes -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="260" />
+                <ColumnDefinition Width="340" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
 
-        <Border Grid.Row="2" Padding="16,8"
+            <Border Grid.Column="0" BorderThickness="0,0,1,0"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Text="文件夹" Margin="12,8"
+                               Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                    <TreeView x:Name="FolderTree" Grid.Row="1" Margin="4,0,4,8"
+                              ItemInvoked="OnTreeInvoked" />
+                </Grid>
+            </Border>
+
+            <Border Grid.Column="1" BorderThickness="0,0,1,0"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0" Margin="12,8" ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="ListTitle" Text="文件" VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis" MaxLines="1"
+                                   Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                        <ToggleButton x:Name="DescendantsToggle" Grid.Column="1"
+                                      Content="含子目录" IsChecked="True"
+                                      Click="OnDescendantsClick" />
+                    </Grid>
+                    <ListView x:Name="EntryList" Grid.Row="1" Margin="4,0,4,8"
+                              SelectionMode="Single"
+                              SelectionChanged="OnEntrySelectionChanged">
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem">
+                                <Setter Property="Padding" Value="0" />
+                                <Setter Property="MinHeight" Value="0" />
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            </Style>
+                        </ListView.ItemContainerStyle>
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel>
+                                    <StackPanel Visibility="{Binding HeaderVisibility}"
+                                                Orientation="Horizontal" Spacing="6"
+                                                Margin="0,10,0,2">
+                                        <TextBlock Text="{Binding HeaderTitle}"
+                                                   TextTrimming="CharacterEllipsis" MaxLines="1"
+                                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        <TextBlock Text="{Binding HeaderSummary}"
+                                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                                   Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                    </StackPanel>
+                                    <Grid Visibility="{Binding EntryVisibility}"
+                                          Padding="0,4" ColumnSpacing="8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <FontIcon Glyph="{Binding Glyph}" FontSize="16"
+                                                  VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock Text="{Binding Title}"
+                                                       TextTrimming="CharacterEllipsis" MaxLines="1" />
+                                            <TextBlock Text="{Binding KindName}"
+                                                       Style="{ThemeResource CaptionTextBlockStyle}"
+                                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="2" Text="{Binding SizeText}"
+                                                   VerticalAlignment="Center"
+                                                   Style="{ThemeResource CaptionTextBlockStyle}"
+                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    </Grid>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </Grid>
+            </Border>
+
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0" Margin="16,10,16,4">
+                    <TextBlock x:Name="PreviewTitle" Text="未选择文件"
+                               TextTrimming="CharacterEllipsis" MaxLines="1"
+                               Style="{ThemeResource SubtitleTextBlockStyle}" />
+                    <TextBlock x:Name="PreviewMeta" Margin="0,2,0,0"
+                               TextTrimming="CharacterEllipsis" MaxLines="1"
+                               Style="{ThemeResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                </StackPanel>
+
+                <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="6"
+                            Margin="16,0,16,6">
+                    <Button x:Name="EditButton" Content="编辑" Click="OnEditClick" IsEnabled="False" />
+                    <Button x:Name="SaveButton" Content="保存到原文件" Click="OnSaveClick" IsEnabled="False" />
+                    <Button x:Name="SaveCopyButton" Content="另存副本…" Click="OnSaveCopyClick" IsEnabled="False" />
+                    <Button x:Name="OpenDefaultButton" Content="用默认应用打开"
+                            Click="OnOpenDefaultClick" IsEnabled="False" />
+                    <Button x:Name="RevealButton" Content="在资源管理器中显示"
+                            Click="OnRevealClick" IsEnabled="False" />
+                    <Button x:Name="PdfPrevButton" Content="上一页" Click="OnPdfPrevClick"
+                            Visibility="Collapsed" />
+                    <Button x:Name="PdfNextButton" Content="下一页" Click="OnPdfNextClick"
+                            Visibility="Collapsed" />
+                    <ComboBox x:Name="SheetBox" MinWidth="140" Visibility="Collapsed"
+                              SelectionChanged="OnSheetChanged" />
+                </StackPanel>
+
+                <TextBlock x:Name="NoticeText" Grid.Row="2" Margin="16,0,16,6"
+                           TextWrapping="Wrap"
+                           Style="{ThemeResource CaptionTextBlockStyle}"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+
+                <Grid Grid.Row="3" Margin="16,0,16,12">
+                    <TextBlock x:Name="EmptyHint" Text="请选择一个实验档案文件夹开始浏览"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Style="{ThemeResource SubtitleTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+
+                    <TextBox x:Name="TextEditor" Visibility="Collapsed"
+                             AcceptsReturn="True" TextWrapping="NoWrap"
+                             FontFamily="Consolas" FontSize="13"
+                             BorderThickness="0" Background="Transparent"
+                             ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto" />
+
+                    <ListView x:Name="TableList" Visibility="Collapsed"
+                              SelectionMode="None"
+                              ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                              ScrollViewer.VerticalScrollBarVisibility="Auto">
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem">
+                                <Setter Property="Padding" Value="0" />
+                                <Setter Property="MinHeight" Value="0" />
+                                <Setter Property="HorizontalContentAlignment" Value="Left" />
+                            </Style>
+                        </ListView.ItemContainerStyle>
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Width="52" Text="{Binding Number}"
+                                               Padding="0,4,8,4" TextAlignment="Right"
+                                               Style="{ThemeResource CaptionTextBlockStyle}"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    <ItemsControl ItemsSource="{Binding Cells}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Orientation="Horizontal" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBox Width="150" MinHeight="28"
+                                                         Padding="6,3" CornerRadius="0"
+                                                         BorderThickness="1"
+                                                         BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                                         Background="{Binding Background}"
+                                                         FontSize="13"
+                                                         FontWeight="{Binding Weight}"
+                                                         Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                         TextChanged="OnCellTextChanged"
+                                                         IsReadOnly="{Binding ReadOnly}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+
+                    <ScrollViewer x:Name="ImageScroll" Visibility="Collapsed"
+                                  HorizontalScrollBarVisibility="Auto"
+                                  VerticalScrollBarVisibility="Auto">
+                        <Image x:Name="PreviewImage" Stretch="None"
+                               HorizontalAlignment="Left" VerticalAlignment="Top" />
+                    </ScrollViewer>
+
+                    <StackPanel x:Name="InfoPanel" Visibility="Collapsed" Spacing="6">
+                        <TextBlock x:Name="InfoText" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </Grid>
+
+        <Border Grid.Row="2" Padding="16,6"
                 Background="{ThemeResource LayerFillColorDefaultBrush}">
-            <TextBlock x:Name="StatusText" Style="{ThemeResource CaptionTextBlockStyle}"
-                       Text="未打开档案" />
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="StatusText" Text="未打开档案"
+                           TextTrimming="CharacterEllipsis" MaxLines="1"
+                           Style="{ThemeResource CaptionTextBlockStyle}" />
+                <TextBlock x:Name="VersionText" Grid.Column="1"
+                           Style="{ThemeResource CaptionTextBlockStyle}"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </Grid>
         </Border>
     </Grid>
 </Window>

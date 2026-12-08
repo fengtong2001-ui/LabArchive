@@ -5,8 +5,13 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="LabArchive.Core.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- GB18030 text previews rely on the codepage provider, which is not in the shared framework. -->
     <PackageReference Include="System.Text.Encoding.CodePages" Version="8.0.0" />
+    <PackageReference Include="System.IO.FileSystem.AccessControl" Version="5.0.0" />
   </ItemGroup>
 
 </Project>
