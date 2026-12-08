@@ -1,0 +1,3 @@
+PASS read-only PPTX slide order, text and embedded bitmap; XLSX rectangles, identifiers, cached values, empty cells and images; DOCX text and image; external links ignored
+PASS slide selection outline stays outside text at small and normal scales
+PASS named macOS clipboard holds exact PNG; user clipboard untouched

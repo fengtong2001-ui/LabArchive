@@ -1,0 +1,7 @@
+.DS_Store
+.build/
+构建/
+*.app/
+.labarchive-build-*/
+__pycache__/
+*.pyc

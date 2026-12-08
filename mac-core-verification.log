@@ -1,0 +1,7 @@
+PASS: archive group order, multiword path and name search, type filters and current-folder selection
+PASS: keyboard formula reference context, reversed ranges, and reference locks
+PASS: XLSX styles with blank cells, formula preservation, relative fills and 13 added formula cases
+PASS: original save, undo backup bytes, repeat saves, permission retention, stale snapshot/writer conflict, XLSX integrity and backup symlink refusal
+PASS: Prism surgical edits, protected cells, FCS and FlowJo reference checks, 5 formula/typing cases, Excel OOXML roundtrip
+PASS: WPS guarded round trips; Prism routed directly to native app
+PASS: folder grouping, original bytes, collision, same folder skip, symlink and out-of-root guards, new nested folder + six file types, exact Office template bytes, filename validation, duplicates, Excel and CSV preview
