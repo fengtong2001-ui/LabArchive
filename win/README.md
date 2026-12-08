@@ -6,7 +6,7 @@ Windows 版走独立版本线（`0.x`），macOS 继续 `1.x`。两者共用同�
 
 ```
 LabArchive-1.0.5.zip               macOS
-LabArchive-win-0.1.0-x64.zip       Windows（绿色免安装）
+LabArchive-win-0.1.1-x64.zip       Windows（绿色免安装）
 ```
 
 ## 目录
@@ -40,7 +40,7 @@ Windows 包（需要 Windows，或者在 GitHub Actions 的 `windows-latest` 上
 pwsh win/build/publish.ps1
 ```
 
-推送 `win-v0.1.0` 标签后，`.github/workflows/windows.yml` 会构建 zip 并作为附件挂到该 Release。
+推送 `win-v0.1.1` 标签后，`.github/workflows/windows.yml` 会构建 zip 并作为附件挂到该 Release。
 
 ## 更新检查
 
