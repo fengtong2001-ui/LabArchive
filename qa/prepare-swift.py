@@ -13,7 +13,9 @@ def grab(base,start=None,stop=None,changes=()):
  s=re.sub(r'^import (AppKit|SwiftUI|Darwin|UniformTypeIdentifiers|Quartz|PDFKit|ImageIO)\n','',s,flags=re.M)
  (out/(base+'.swift')).write_text('import Foundation\nimport FoundationXML\nimport CoreFoundation\nimport Glibc\n'+s)
 for f in ['FolderArchive','WorkbookEdit','XLSXFormulaStorage','ArchiveFormula','SheetStyle','SelfTest','OfficePreviewCopy']:grab(f)
-grab('Preview','let imageFormats','struct QuickPane', [('let blue = Color(red: 0.12, green: 0.39, blue: 0.75)\n','')])
+p=(src/'Preview.swift').read_text()
+# LabPalette needs AppKit dynamic colors; keep only the portable constants before QuickPane.
+grab('Preview','let imageFormats','struct QuickPane', [(p[p.index('enum LabPalette {'):p.index('struct Folder:')],'')])
 grab('ArchiveDocumentEdit',stop='struct ArchiveInlineEditor')
 grab('CreateItems',stop='struct ArchiveCreateSheet')
 grab('SheetGrid',stop='enum GridCommand')
