@@ -404,10 +404,10 @@ struct ArchiveWindow: View {
         }
         Task {
             do {
-                let release = try await UpdateChecker.fetchLatest()
+                let found = try await UpdateChecker.check()
                 lastUpdateCheck = Date().timeIntervalSince1970
-                if let update = UpdateChecker.available(release) {
-                    availableUpdate = update
+                if let found {
+                    availableUpdate = found
                 } else if manual {
                     notify("已是最新版本","当前运行的是 v\(ReleaseNotes.currentVersion)。")
                 }

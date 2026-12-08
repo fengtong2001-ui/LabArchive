@@ -31,4 +31,6 @@ codesign --verify --strict "$HOME/Downloads/实验档案-构建.app"
 
 1. 在 `qa/build-mac-candidate.py` 中更新 `CFBundleShortVersionString` 和 `CFBundleVersion`。
 2. 在 `mac/Resources/ReleaseNotes.md` 顶部加入新版本段落（`# 版本号`）。构建脚本会检查这一段是否存在。
-3. 构建并签名后打包成 zip，创建 GitHub Release，tag 为 `v版本号`，并把 zip 作为附件上传。应用通过 `releases/latest` 查找新版本，所以 Release 必须是正式版（不能是草稿或预发布）。
+3. 构建并签名后打包成 zip，附件名必须是 `LabArchive-版本号.zip`。创建 GitHub Release，tag 为 `v版本号`，并把 zip 作为附件上传。
+   - 应用通过「最新版本」页面（`releases/latest`）查找新版本，不调用 GitHub API，所以 Release 必须是正式版（不能是草稿或预发布）。
+   - 更新公告取自该 tag 下的 `mac/Resources/ReleaseNotes.md`，所以 tag 指向的提交必须包含该版本的公告段落。

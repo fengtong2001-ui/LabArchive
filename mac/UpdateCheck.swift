@@ -1,46 +1,45 @@
 import AppKit
 import SwiftUI
 
-// 检查更新只读取 GitHub Releases 的公开信息：不下载、不替换应用。
+// 检查更新只读取公开的网页和仓库文件：不下载、不替换应用。
+// 不用 GitHub API：匿名 API 请求每个 IP 每小时只有 60 次，共用网络很容易超限。
 // 发现新版本时弹出该版本的更新说明，「下载新版本」在浏览器里打开安装包，覆盖安装仍由用户完成。
 enum UpdateChecker {
     static let repository = "fengtong2001-ui/LabArchive"
     static let interval: TimeInterval = 24 * 60 * 60
 
-    struct Release: Decodable {
-        struct Asset: Decodable {
-            let name: String
-            let browserDownloadUrl: URL
-        }
-        let tagName: String
-        let body: String?
-        let htmlUrl: URL
-        let assets: [Asset]
+    // 「最新版本」页面会跳转到最新 Release 的标签页，跳转后的地址里带着版本标签。
+    static func check() async throws -> AvailableUpdate? {
+        let tag = try await latestTag()
+        let version = clean(tag)
+        guard isNewer(version, than: ReleaseNotes.currentVersion) else { return nil }
+        let lines = (try? await notes(tag: tag, version: version)) ?? []
+        let zip = URL(string: "https://github.com/\(repository)/releases/download/\(tag)/LabArchive-\(version).zip")!
+        return AvailableUpdate(version: version,
+                               lines: lines.isEmpty ? ["这个版本没有写更新说明。"] : lines,
+                               download: zip)
     }
 
-    static func fetchLatest() async throws -> Release {
-        var request = URLRequest(url: URL(string: "https://api.github.com/repos/\(repository)/releases/latest")!)
-        request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-        request.setValue("LabArchive/" + ReleaseNotes.currentVersion, forHTTPHeaderField: "User-Agent")
+    private static func latestTag() async throws -> String {
+        var request = URLRequest(url: URL(string: "https://github.com/\(repository)/releases/latest")!)
+        request.httpMethod = "HEAD"
+        request.timeoutInterval = 15
+        let (_, response) = try await URLSession.shared.data(for: request)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard status == 200, let url = response.url, url.pathComponents.dropLast().last == "tag",
+              let tag = url.pathComponents.last else { throw UpdateError.http(status) }
+        return tag
+    }
+
+    // 公告内容与应用内升级后弹出的是同一份：取该标签下 ReleaseNotes.md 里对应版本的段落。
+    private static func notes(tag: String, version: String) async throws -> [String] {
+        let url = URL(string: "https://raw.githubusercontent.com/\(repository)/\(tag)/mac/Resources/ReleaseNotes.md")!
+        var request = URLRequest(url: url)
         request.timeoutInterval = 15
         let (data, response) = try await URLSession.shared.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        guard status == 200 else { throw UpdateError.http(status) }
-        let decoder = JSONDecoder()
-        decoder.keyDecodingStrategy = .convertFromSnakeCase
-        return try decoder.decode(Release.self, from: data)
-    }
-
-    static func available(_ release: Release) -> AvailableUpdate? {
-        let version = clean(release.tagName)
-        guard isNewer(version, than: ReleaseNotes.currentVersion) else { return nil }
-        let lines = (release.body ?? "").components(separatedBy: .newlines)
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty }
-        let zip = release.assets.first { $0.name.hasSuffix(".zip") }?.browserDownloadUrl
-        return AvailableUpdate(version: version,
-                               lines: lines.isEmpty ? ["这个版本没有写更新说明。"] : lines,
-                               download: zip ?? release.htmlUrl)
+        guard status == 200, let text = String(data: data, encoding: .utf8) else { throw UpdateError.http(status) }
+        return ReleaseNotes.parse(text, version: version) ?? []
     }
 
     static func clean(_ tag: String) -> String {
