@@ -1,0 +1,6 @@
+<Project>
+  <!-- Windows ships on its own version line: macOS keeps 1.x while the port catches up from 0.x. -->
+  <PropertyGroup>
+    <WinVersion>0.1.0</WinVersion>
+  </PropertyGroup>
+</Project>

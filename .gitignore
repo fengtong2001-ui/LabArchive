@@ -5,3 +5,8 @@
 .labarchive-build-*/
 __pycache__/
 *.pyc
+
+# Windows port
+win/**/bin/
+win/**/obj/
+win/artifacts/

@@ -1,0 +1,65 @@
+name: Windows
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core-tests:
+    # The portable core has no Windows-only code on this path, so it is tested on Linux.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Test portable core
+        run: dotnet test win/LabArchive.sln --nologo
+
+  package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Build portable zip
+        shell: pwsh
+        run: ./win/build/publish.ps1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LabArchive-win-x64
+          path: win/artifacts/*.zip
+          if-no-files-found: error
+
+      - name: Attach to the tag's release
+        if: startsWith(github.ref, 'refs/tags/win-v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          [xml]$props = Get-Content win/version.props
+          $version = $props.Project.PropertyGroup.WinVersion
+          $zip = "win/artifacts/LabArchive-win-$version-x64.zip"
+          if (-not (Test-Path $zip)) { throw "Missing $zip" }
+
+          # Only this version's section becomes the release body.
+          $notes = Get-Content win/RELEASENOTES.md -Raw
+          $match = [regex]::Match($notes, "(?ms)^# $([regex]::Escape($version))\s*`n(.*?)(?=^# |\z)")
+          $body = if ($match.Success) { $match.Groups[1].Value.Trim() } else { "" }
+
+          gh release view $env:TAG *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $env:TAG $zip --clobber
+          } else {
+            gh release create $env:TAG $zip --title "实验档案 Windows $version" --notes $body
+          }
