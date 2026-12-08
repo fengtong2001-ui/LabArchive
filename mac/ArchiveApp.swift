@@ -412,11 +412,11 @@ struct ArchiveWindow: View {
                     notify("已是最新版本","当前运行的是 v\(ReleaseNotes.currentVersion)。")
                 }
             } catch {
-                if manual {notify("无法检查更新",error.localizedDescription)}
+                if manual {notify("暂时无法检查更新")}
             }
         }
     }
-    private func notify(_ title:String,_ text:String){
+    private func notify(_ title:String,_ text:String=""){
         let alert=NSAlert();alert.messageText=title;alert.informativeText=text;alert.runModal()
     }
     func go(_ folder:URL) {

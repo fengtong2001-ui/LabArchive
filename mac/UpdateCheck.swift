@@ -61,13 +61,8 @@ enum UpdateChecker {
     }
 }
 
-enum UpdateError: LocalizedError {
+enum UpdateError: Error {
     case http(Int)
-    var errorDescription: String? {
-        switch self {
-        case .http(let code): return "GitHub 返回状态 \(code)，请稍后再试。"
-        }
-    }
 }
 
 struct AvailableUpdate: Identifiable {
