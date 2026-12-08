@@ -46,6 +46,44 @@ struct PreviewKeyTarget:NSViewRepresentable {
         view.onCopy=onCopy;view.onClear=onClear
     }
 }
+// SwiftUI 的 ScrollView 会吞掉拖动手势，所以表格的鼠标事件直接由 AppKit 视图接收。
+struct GridSurface:NSViewRepresentable {
+    let onDown:(CGPoint,Bool)->Void
+    let onDrag:(CGPoint)->Void
+    let onSecondary:(CGPoint)->Void
+    let canCopy:()->Bool
+    let onCopy:()->Void
+    func makeNSView(context:Context)->GridSurfaceView { GridSurfaceView(frame:.zero) }
+    func updateNSView(_ view:GridSurfaceView,context:Context){
+        view.onDown=onDown;view.onDrag=onDrag;view.onSecondary=onSecondary
+        view.canCopy=canCopy;view.onCopy=onCopy
+    }
+}
+@MainActor final class GridSurfaceView:NSView {
+    var onDown:((CGPoint,Bool)->Void)?
+    var onDrag:((CGPoint)->Void)?
+    var onSecondary:((CGPoint)->Void)?
+    var canCopy:(()->Bool)?
+    var onCopy:(()->Void)?
+    override var isFlipped:Bool{true}
+    override func acceptsFirstMouse(for event:NSEvent?)->Bool{true}
+    override func mouseDown(with event:NSEvent){
+        onDown?(convert(event.locationInWindow,from:nil),event.modifierFlags.contains(.shift))
+    }
+    override func mouseDragged(with event:NSEvent){
+        onDrag?(convert(event.locationInWindow,from:nil))
+    }
+    override func menu(for event:NSEvent)->NSMenu?{
+        onSecondary?(convert(event.locationInWindow,from:nil))
+        let menu=NSMenu()
+        let item=NSMenuItem(title:"复制",action:#selector(copySelection),keyEquivalent:"")
+        item.target=self
+        item.isEnabled=canCopy?() ?? false
+        menu.addItem(item)
+        return menu
+    }
+    @objc private func copySelection(){onCopy?()}
+}
 struct PreviewSelectionOutline:View{
     let selected:Bool
     var body:some View {

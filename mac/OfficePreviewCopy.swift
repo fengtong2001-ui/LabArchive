@@ -177,7 +177,7 @@ func verifyOfficePreviewCopyFixture(_ dir:URL)throws {
 }
 
 struct OfficeSlideElement:Identifiable{
-    enum Content{case text(String),image(OfficeCopyImage)}
+    enum Content{case text(String),table(String),image(OfficeCopyImage)}
     let id:Int
     let box:CGRect
     let rotation:Double
@@ -210,7 +210,24 @@ extension OfficePreviewCopy {
         return CGRect(x:x,y:y,width:w,height:h)
     }
     private static func transform(_ shape:XMLElement)->XMLElement? {
-        kids(shape,"spPr",ns:pptNS).first.flatMap{kids($0,"xfrm",ns:drawNS).first}
+        if shape.localName=="graphicFrame" {return kids(shape,"xfrm",ns:pptNS).first}
+        return kids(shape,"spPr",ns:pptNS).first.flatMap{kids($0,"xfrm",ns:drawNS).first}
+    }
+    private static func tableText(_ table:XMLElement)->String{
+        kids(table,"tr",ns:drawNS).map{ row in
+            kids(row,"tc",ns:drawNS).map{ cell in
+                let text=descendants(cell).filter{$0.localName=="p" && drawNS.contains($0.uri ?? "")}.map{ p in
+                    descendants(p).dropFirst().compactMap{ n -> String? in
+                        guard drawNS.contains(n.uri ?? "") else{return nil}
+                        if n.localName=="t"{return n.stringValue}
+                        if n.localName=="br"{return "\n"}
+                        return nil
+                    }.joined()
+                }.joined(separator:"\n")
+                guard text.contains(where:{"\t\r\n\"".contains($0)}) else{return text}
+                return "\""+text.replacingOccurrences(of:"\"",with:"\"\"")+"\""
+            }.joined(separator:"\t")
+        }.joined(separator:"\n")
     }
     private static func placeholder(_ shape:XMLElement)->(String?,String)?{
         guard let ph=descendants(shape).first(where:{$0.localName=="ph" && pptNS.contains($0.uri ?? "")}) else{return nil}
@@ -280,6 +297,10 @@ extension OfficePreviewCopy {
                     }.joined(separator:"\n")
                     guard !text.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty,text.utf8.count<=100_000 else{continue}
                     content = .text(text)
+                }else if shape.localName=="graphicFrame",let table=descendants(shape).first(where:{$0.localName=="tbl" && drawNS.contains($0.uri ?? "")}){
+                    let text=tableText(table)
+                    guard !text.isEmpty,text.utf8.count<=100_000 else{continue}
+                    content = .table(text)
                 }else{approximate=true;continue}
                 result.append(.init(id:result.count,box:b,rotation:rot,content:content))
             }

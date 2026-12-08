@@ -311,8 +311,13 @@ struct TablePane:View {
         self.rows=rows;self.firstHeader=firstHeader;self.copyRows=copyRows ?? rows
         self.file=file;self.pictures=pictures
     }
+    // 与 line() 的版式一致：行号列 53pt；数据列 154pt（内容 153pt + 分隔线 1pt）；行高 29pt。
+    private static let labelWidth:CGFloat=53,columnWidth:CGFloat=154,rowHeight:CGFloat=29
+    private enum Hit{case cell(Int,Int),column(Int),row(Int)}
+    private enum Mode{case cells,columns,rows}
     @LabState private var start:GridPoint?=nil
     @LabState private var end:GridPoint?=nil
+    @LabState private var mode:Mode = .cells
     @LabState private var copyMessage=""
     @LabState private var keys=PreviewCopyFocus()
     @LabState private var selectedPicture:Int?=nil
@@ -323,6 +328,15 @@ struct TablePane:View {
     }
     var count:Int { min(colLimit,max(rows.map{$0.count}.max() ?? 0,Int(ceil(pictures.map{$0.box.maxX}.max() ?? 0)))) }
     var visibleRows:Int { min(rowLimit,max(rows.count,Int(ceil(pictures.map{$0.box.maxY}.max() ?? 0)))) }
+    private var status:String {
+        if !copyMessage.isEmpty {return copyMessage}
+        if selectedPicture != nil {return "已选中图片 · ⌘C 复制"}
+        if let range {
+            if range.rows.count==1 && range.columns.count==1 {return "已选中 1 格 · ⌘C 复制"}
+            return "已选中 \(range.rows.count) 行 × \(range.columns.count) 列 · ⌘C 复制"
+        }
+        return "拖动选中 · 点列字母或行号选整列整行 · ⌘C 复制"
+    }
     var body:some View {
         if visibleRows == 0 || count == 0 {
             EmptyPanel(icon:"tablecells",title:rows.count>rowLimit ? "前 300 行没有可预览的数据" : "没有可预览的数据",
@@ -331,7 +345,7 @@ struct TablePane:View {
             VStack(alignment:.leading,spacing:0){
                 HStack(spacing:8){
                     Image(systemName:"tablecells").font(.caption).foregroundStyle(LabPalette.accent)
-                    Text(copyMessage.isEmpty ? (range != nil || selectedPicture != nil ? "已选中 · ⌘C 复制" : "单击选中 · ⇧ 扩展选区 · ⌘C 复制") : copyMessage)
+                    Text(status)
                         .accessibilityIdentifier("preview-copy-table-status")
                         .font(.caption).foregroundStyle(.secondary).lineLimit(2).layoutPriority(1)
                     Spacer(minLength:10)
@@ -343,16 +357,25 @@ struct TablePane:View {
                     LazyVStack(alignment:.leading,spacing:0){
                         if !firstHeader { line(-1,(0..<count).map{columnName($0)}) }
                         ForEach(0..<visibleRows,id:\.self){i in line(i,rows.indices.contains(i) ? rows[i]:[])}
-                    }.overlay(alignment:.topLeading){
+                    }
+                    .overlay(alignment:.topLeading){selectionFrame}
+                    .overlay(alignment:.topLeading){
                         if let file{
                             ForEach(pictures){p in
-                                ClickCopyBitmap(url:file,item:p.file,selected:selectedPicture==p.id,
-                                                onSelect:{selectPicture(p.id)},onCopy:{selectPicture(p.id);copySelected()})
+                                ClickCopyBitmap(url:file,item:p.file,selected:selectedPicture==p.id,onSelect:{},onCopy:{})
                                     .overlay{PreviewSelectionOutline(selected:selectedPicture==p.id)}
-                                    .frame(width:max(1,p.box.width*154),height:max(1,p.box.height*29))
-                                    .offset(x:53+p.box.minX*154,y:29+p.box.minY*29)
+                                    .frame(width:max(1,p.box.width*TablePane.columnWidth),height:max(1,p.box.height*TablePane.rowHeight))
+                                    .offset(x:TablePane.labelWidth+p.box.minX*TablePane.columnWidth,y:dataTop+p.box.minY*TablePane.rowHeight)
+                                    .allowsHitTesting(false)
                             }
                         }
+                    }
+                    .overlay(alignment:.topLeading){
+                        GridSurface(onDown:{point,extends in pointerDown(point,extends:extends)},
+                                    onDrag:{point in pointerDrag(point)},
+                                    onSecondary:{point in secondaryDown(point)},
+                                    canCopy:{range != nil || selectedPicture != nil},
+                                    onCopy:{copySelected()})
                     }
                 }
             }
@@ -377,54 +400,93 @@ struct TablePane:View {
             Text(i<0 ? "#" : String(i+1)).font(.caption.monospacedDigit()).frame(width:45,alignment:.trailing).padding(.trailing,8)
                 .foregroundStyle(header ? LabPalette.accent:.secondary)
             ForEach(0..<count,id:\.self){j in
-                let value=row.indices.contains(j) ? row[j] : ""
-                if i<0 {cell(value,header:true)}
-                else{
-                    Button{
-                        let point=GridPoint(r:i,c:j)
-                        selectCell(point,extends:NSEvent.modifierFlags.contains(.shift))
-                    } label:{
-                        cell(value,header:header)
-                            .background(range?.contains(i,j)==true ? LabPalette.selectionFill:Color.clear)
-                            .overlay{
-                                if let range,range.contains(i,j){
-                                    GeometryReader{g in
-                                        Path{path in
-                                            let w=g.size.width,h=g.size.height
-                                            if i==range.rows.lowerBound {path.move(to:.init(x:0,y:1));path.addLine(to:.init(x:w,y:1))}
-                                            if i==range.rows.upperBound {path.move(to:.init(x:0,y:h-1));path.addLine(to:.init(x:w,y:h-1))}
-                                            if j==range.columns.lowerBound {path.move(to:.init(x:1,y:0));path.addLine(to:.init(x:1,y:h))}
-                                            if j==range.columns.upperBound {path.move(to:.init(x:w-1,y:0));path.addLine(to:.init(x:w-1,y:h))}
-                                        }.stroke(LabPalette.accent,lineWidth:2)
-                                    }.allowsHitTesting(false).accessibilityHidden(true)
-                                }
-                            }
-                    }.buttonStyle(.plain)
-                        .accessibilityLabel("\(columnName(j))\(i+1) "+(value.isEmpty ? "空白":value))
-                        .accessibilityAddTraits(range?.contains(i,j)==true ? .isSelected : [])
-                        .help("单击选中，按 ⌘C 复制")
-                        .contextMenu{
-                            Button("复制"){
-                                if range?.contains(i,j) != true{selectCell(.init(r:i,c:j),extends:false)}
-                                copySelected()
-                            }
-                        }
-                }
+                cell(row.indices.contains(j) ? row[j] : "",header:header)
                 Divider()
             }
-        }.frame(height:29)
+        }.frame(height:TablePane.rowHeight)
             .background(header ? LabPalette.accent.opacity(0.10) : (i.isMultiple(of:2) ? LabPalette.zebra : Color.clear))
             .overlay(alignment:.bottom){Rectangle().fill(LabPalette.hairline).frame(height:1)}
     }
     private func cell(_ text:String,header:Bool)->some View {
         Text(text).font(header ? .callout.weight(.semibold):.callout)
-            .lineLimit(1).truncationMode(.tail).frame(width:145,height:29,alignment:.leading).padding(.leading,8)
-            .foregroundStyle(header ? LabPalette.accent:.primary).contentShape(Rectangle())
+            .lineLimit(1).truncationMode(.tail).frame(width:145,height:TablePane.rowHeight,alignment:.leading).padding(.leading,8)
+            .foregroundStyle(header ? LabPalette.accent:.primary)
     }
-    private func selectCell(_ point:GridPoint,extends:Bool){
-        selectedPicture=nil;imageRequest=nil
-        if !extends || start==nil{start=point}
-        end=point;copyMessage="";keys.focus()
+    // 选区只画一层覆盖，不逐格重绘，拖动时不会卡。
+    @ViewBuilder private var selectionFrame:some View {
+        if let range {
+            Rectangle().fill(LabPalette.selectionFill)
+                .overlay(Rectangle().strokeBorder(LabPalette.accent,lineWidth:2))
+                .frame(width:CGFloat(range.columns.count)*TablePane.columnWidth-1,
+                       height:CGFloat(range.rows.count)*TablePane.rowHeight)
+                .offset(x:TablePane.labelWidth+CGFloat(range.columns.lowerBound)*TablePane.columnWidth,
+                        y:(firstHeader ? 0 : TablePane.rowHeight)+CGFloat(range.rows.lowerBound)*TablePane.rowHeight)
+                .allowsHitTesting(false).accessibilityHidden(true)
+        }
+    }
+    private var dataTop:CGFloat { firstHeader ? 0 : TablePane.rowHeight }
+    private func pointerDown(_ point:CGPoint,extends:Bool){
+        if let id=pictureAt(point){selectPicture(id);return}
+        guard let hit=hit(point) else{return}
+        begin(hit,extends:extends)
+    }
+    private func pointerDrag(_ point:CGPoint){
+        guard selectedPicture == nil,let hit=hit(point) else{return}
+        extend(hit)
+    }
+    private func secondaryDown(_ point:CGPoint){
+        if let id=pictureAt(point){selectPicture(id);return}
+        guard let hit=hit(point) else{return}
+        if case .cell(let r,let c)=hit,range?.contains(r,c)==true{return}
+        begin(hit,extends:false)
+    }
+    private func pictureAt(_ point:CGPoint)->Int?{
+        guard file != nil else{return nil}
+        return pictures.last(where:{p in
+            CGRect(x:TablePane.labelWidth+p.box.minX*TablePane.columnWidth,y:dataTop+p.box.minY*TablePane.rowHeight,
+                   width:p.box.width*TablePane.columnWidth,height:p.box.height*TablePane.rowHeight).contains(point)
+        })?.id
+    }
+    private func hit(_ point:CGPoint)->Hit? {
+        guard count>0,visibleRows>0 else{return nil}
+        let x=max(0,point.x),y=max(0,point.y)
+        let band=Int(y/TablePane.rowHeight)
+        let column=min(count-1,Int(max(0,x-TablePane.labelWidth)/TablePane.columnWidth))
+        let labels=x<TablePane.labelWidth
+        if !firstHeader && band==0 {return labels ? nil : .column(column)}
+        let row=min(visibleRows-1,max(0,firstHeader ? band : band-1))
+        return labels ? .row(row) : .cell(row,column)
+    }
+    private func begin(_ hit:Hit,extends:Bool){
+        selectedPicture=nil;imageRequest=nil;copyMessage="";keys.focus()
+        let extending=extends && start != nil
+        switch hit {
+        case .cell(let r,let c):
+            mode = .cells
+            if !extending {start=GridPoint(r:r,c:c)}
+            setEnd(GridPoint(r:r,c:c))
+        case .column(let c):
+            mode = .columns
+            if !extending {start=GridPoint(r:0,c:c)}
+            setEnd(GridPoint(r:visibleRows-1,c:c))
+        case .row(let r):
+            mode = .rows
+            if !extending {start=GridPoint(r:r,c:0)}
+            setEnd(GridPoint(r:r,c:count-1))
+        }
+    }
+    // 拖动期间保持开始时的模式：单元格模式只跟随单元格，列模式只跟随列，行模式只跟随行。
+    private func extend(_ hit:Hit){
+        switch (mode,hit) {
+        case (.cells,.cell(let r,let c)): setEnd(GridPoint(r:r,c:c))
+        case (.columns,.cell(_,let c)),(.columns,.column(let c)): setEnd(GridPoint(r:visibleRows-1,c:c))
+        case (.rows,.cell(let r,_)),(.rows,.row(let r)): setEnd(GridPoint(r:r,c:count-1))
+        default: break
+        }
+    }
+    private func setEnd(_ point:GridPoint){
+        if end != point {end=point}
+        copyMessage=""
     }
     private func selectPicture(_ id:Int){
         if id != selectedPicture{imageRequest=nil}

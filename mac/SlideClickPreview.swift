@@ -37,7 +37,7 @@ enum OfficeImageClipboard{
         return b.setString(text,forType:.string)
     }
 }
-// 底图和「原版预览」用同一个系统渲染器：只保留这一页，交给 Quick Look 出图。
+// 底图由系统的 Office 渲染器（Quick Look）按单页副本生成，和 Finder 里看到的版式一致。
 enum SlidePicture {
     static func render(_ file:URL,index:Int,size:CGSize)async->CGImage?{
         let folder=FileManager.default.temporaryDirectory.appendingPathComponent("labarchive-slide-"+UUID().uuidString,isDirectory:true)
@@ -58,7 +58,6 @@ struct SlideClickPreview:View {
     @LabState private var current:OfficeSlideScene?=nil
     @LabState private var picture:CGImage?=nil
     @LabState private var loading=true
-    @LabState private var showPrint=false
     @LabState private var feedback=""
     @LabState private var zoom=1.0
     @LabState private var selected:Int?=nil
@@ -71,19 +70,14 @@ struct SlideClickPreview:View {
                 if !pages.isEmpty {
                     Image(systemName:"rectangle.on.rectangle.angled").font(.caption).foregroundStyle(LabPalette.accent)
                     Picker("幻灯片",selection:$page){ForEach(pages){Text($0.title).tag(Optional($0))}}.frame(maxWidth:170)
-                    if !showPrint{
-                        Button{zoom=max(1,zoom-0.35)}label:{Image(systemName:"minus.magnifyingglass")}.help("缩小")
-                        Button{zoom=min(3,zoom+0.35)}label:{Image(systemName:"plus.magnifyingglass")}.help("放大")
-                    }
+                    Button{zoom=max(1,zoom-0.35)}label:{Image(systemName:"minus.magnifyingglass")}.help("缩小")
+                    Button{zoom=min(3,zoom+0.35)}label:{Image(systemName:"plus.magnifyingglass")}.help("放大")
                 }
                 Spacer(minLength:8)
-                Button(showPrint ? "返回点选预览":"原版预览"){showPrint.toggle();clearSelection()}
-                    .help("查看复杂版式或原始布局")
             }.buttonStyle(.bordered).controlSize(.small)
              .padding(.horizontal,12).padding(.vertical,7).background(LabPalette.chrome)
             Divider()
-            if showPrint {QuickPane(url:file)}
-            else if loading {ProgressView("正在打开幻灯片…").frame(maxWidth:.infinity,maxHeight:.infinity)}
+            if loading {ProgressView("正在打开幻灯片…").frame(maxWidth:.infinity,maxHeight:.infinity)}
             else if let current,let picture {
                 GeometryReader{ proxy in
                     let w=max(1,proxy.size.width-24),h=max(1,proxy.size.height-24)
@@ -105,7 +99,7 @@ struct SlideClickPreview:View {
             }.padding(.horizontal,12).padding(.vertical,7).background(LabPalette.chrome)
         }
         .overlay(alignment:.topLeading){
-            PreviewKeyTarget(focus:keys,onCopy:selected != nil && !showPrint ? copySelected:nil,onClear:clearSelection)
+            PreviewKeyTarget(focus:keys,onCopy:selected != nil ? copySelected:nil,onClear:clearSelection)
                 .frame(width:1,height:1).allowsHitTesting(false).accessibilityHidden(true)
         }
         .task(id:request){
@@ -139,9 +133,9 @@ struct SlideClickPreview:View {
     }
     var footer:String{
         if !feedback.isEmpty{return feedback}
-        if showPrint{return "原版页面预览"}
         if loading{return "正在读取页面"}
-        if current?.elements.isEmpty != false{return "此页没有支持点选复制的文字框或图片。"}
+        if picture == nil{return "无法生成此页的预览。"}
+        if current?.elements.isEmpty != false{return "此页没有可点选复制的内容。"}
         return selected != nil ? "已选中 · ⌘C 复制" : "单击选中 · ⌘C 或右键复制"
     }
     private func slide(_ scene:OfficeSlideScene,picture:CGImage,scale:Double)->some View{
@@ -186,6 +180,7 @@ struct SlideClickPreview:View {
     private func label(_ item:OfficeSlideElement)->String{
         switch item.content {
         case .text(let text): return "文字："+text
+        case .table: return "表格"
         case .image(let image): return "图片："+image.name
         }
     }
@@ -195,10 +190,12 @@ struct SlideClickPreview:View {
     }
     private func clearSelection(){selected=nil;request=nil;feedback=""}
     private func copySelected(){
-        guard let id=selected,let item=current?.elements.first(where:{$0.id==id}),!showPrint else{return}
+        guard let id=selected,let item=current?.elements.first(where:{$0.id==id}) else{return}
         switch item.content {
         case .text(let text):
             feedback=PreviewClipboard.text(text) ? "已复制文字":"复制失败，请重试。"
+        case .table(let text):
+            feedback=PreviewClipboard.text(text) ? "已复制表格":"复制失败，请重试。"
         case .image(let image):
             request=image
         }
