@@ -1,0 +1,40 @@
+<Window
+    x:Class="LabArchive.App.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="实验档案">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Padding="16,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Border Width="28" Height="28" CornerRadius="8"
+                    Background="{ThemeResource AccentFillColorDefaultBrush}" />
+            <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                <TextBlock Text="实验档案" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                <TextBlock x:Name="VersionText" Style="{ThemeResource CaptionTextBlockStyle}"
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            </StackPanel>
+        </Grid>
+
+        <TextBlock Grid.Row="1" Margin="16"
+                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                   Style="{ThemeResource SubtitleTextBlockStyle}"
+                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                   Text="请选择一个实验档案文件夹开始浏览" />
+
+        <Border Grid.Row="2" Padding="16,8"
+                Background="{ThemeResource LayerFillColorDefaultBrush}">
+            <TextBlock x:Name="StatusText" Style="{ThemeResource CaptionTextBlockStyle}"
+                       Text="未打开档案" />
+        </Border>
+    </Grid>
+</Window>

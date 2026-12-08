@@ -42,6 +42,13 @@ pwsh win/build/publish.ps1
 
 推送 `win-v0.1.0` 标签后，`.github/workflows/windows.yml` 会构建 zip 并作为附件挂到该 Release。
 
+## 更新检查
+
+- 版本号取 `win/version.props`，标签用 `win-v<版本>`。
+- 公告读同一个仓库里的 `win/RELEASENOTES.md`，按 `# 版本号` 分节；macOS 版读 `mac/Resources/ReleaseNotes.md`，两者互不影响。
+- 下载地址按平台拼接：`LabArchive-win-<版本>-x64.zip`；macOS 仍是 `LabArchive-<版本>.zip`。
+- 检查更新只访问 `releases/latest` 和仓库原始文件，不调用 GitHub API，也不会自动替换程序。Windows 版本线始终保持 `0.x`，所以不会抢走 macOS 用户看到的 `1.x` 最新版本。
+
 ## 迁移对照
 
 | macOS 源文件 | Windows 对应 | 状态 |
@@ -56,7 +63,7 @@ pwsh win/build/publish.ps1
 | `ArchiveDocumentEdit.swift`、`SheetGrid.swift`、`FormulaPointing.swift` | `App/` 编辑器 | 待实现 |
 | `ImageJReceipt.swift`、`ExperimentDestination.swift` | `Core/ImageJ*.cs` | 待移植 |
 | `SpecialistFormats.swift`、`NativeRoundTrip.swift` | `Core/` 路由 | 待移植 |
-| `UpdateCheck.swift`、`ReleaseNotes.swift` | `Core/UpdateCheck.cs` | 待移植（附件名改为按平台拼接） |
+| `UpdateCheck.swift`、`ReleaseNotes.swift` | `Core/UpdateCheck.cs` | 已完成（公告解析、版本比较、按平台拼附件名；界面待接） |
 | `qa/*Cases.swift` | `tests/LabArchive.Core.Tests/` | 已移植 CSV、文本编码、扫描相关用例 |
 
 ## 已验证 / 未验证

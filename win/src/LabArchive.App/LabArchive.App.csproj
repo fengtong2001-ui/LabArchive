@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <Import Project="..\..\version.props" />
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+    <RootNamespace>LabArchive.App</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Platforms>x64;ARM64</Platforms>
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <UseWinUI>true</UseWinUI>
+    <!-- Portable zip: no MSIX, no installer, the app carries the Windows App SDK itself. -->
+    <WindowsPackageType>None</WindowsPackageType>
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <EnableMsixTooling>false</EnableMsixTooling>
+    <!-- XAML tooling emits advisory warnings that must not block packaging. -->
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <!-- WinUI generates fields in InitializeComponent; nullable analysis cannot see them. -->
+    <Nullable>disable</Nullable>
+    <Version>$(WinVersion)</Version>
+    <AssemblyVersion>$(WinVersion).0</AssemblyVersion>
+    <FileVersion>$(WinVersion).0</FileVersion>
+    <InformationalVersion>$(WinVersion)</InformationalVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.6.250205002" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.1742" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\LabArchive.Core\LabArchive.Core.csproj" />
+  </ItemGroup>
+
+</Project>
