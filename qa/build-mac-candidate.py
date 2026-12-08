@@ -27,8 +27,8 @@ def info():
         "CFBundleLocalizations":["zh-Hans"],
         "CFBundleName":"实验档案",
         "CFBundlePackageType":"APPL",
-        "CFBundleShortVersionString":"1.0.4",
-        "CFBundleVersion":"109",
+        "CFBundleShortVersionString":"1.0.5",
+        "CFBundleVersion":"110",
         "LSMinimumSystemVersion":"13.0",
         "NSHighResolutionCapable":True,
     }
