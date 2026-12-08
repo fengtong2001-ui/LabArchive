@@ -10,7 +10,6 @@ param(
 
 $ErrorActionPreference = "Stop"
 $winRoot = Split-Path -Parent $PSScriptRoot
-$repoRoot = Split-Path -Parent $winRoot
 
 [xml]$versionProps = Get-Content (Join-Path $winRoot "version.props")
 $version = $versionProps.Project.PropertyGroup.WinVersion
@@ -22,18 +21,50 @@ if (Test-Path $publish) { Remove-Item $publish -Recurse -Force }
 New-Item -ItemType Directory -Path $publish -Force | Out-Null
 
 $project = Join-Path $winRoot "src/LabArchive.App/LabArchive.App.csproj"
-# win/global.json pins the .NET 8 SDK; Windows App SDK 1.6 does not build with newer SDK layouts.
+$platform = if ($Runtime -eq "win-arm64") { "ARM64" } else { "x64" }
+
+# The XAML resource task (MrtCore PriGen) lives in the Visual Studio MSBuild tree, not in the
+# .NET SDK, so a plain `dotnet publish` cannot build a WinUI 3 app.
+function Find-VsMSBuild {
+    $vswhere = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vswhere.exe"
+    if (-not (Test-Path $vswhere)) { return $null }
+    $found = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild `
+        -find "MSBuild\**\Bin\MSBuild.exe" | Select-Object -First 1
+    if ($found -and (Test-Path $found)) { return $found }
+    return $null
+}
+
+# win/global.json pins .NET 8 for the restore that runs inside MSBuild as well.
 Push-Location $winRoot
 try {
-    dotnet publish $project `
-        -c Release `
-        -r $Runtime `
-        --self-contained true `
-        -p:WindowsPackageType=None `
-        -p:WindowsAppSDKSelfContained=true `
-        -p:WinVersion=$version `
-        -o $publish
-    if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed." }
+    $msbuild = Find-VsMSBuild
+    if ($msbuild) {
+        Write-Output "Using MSBuild: $msbuild"
+        & $msbuild $project `
+            /restore `
+            /t:Publish `
+            /p:Configuration=Release `
+            /p:Platform=$platform `
+            /p:RuntimeIdentifier=$Runtime `
+            /p:SelfContained=true `
+            /p:WindowsPackageType=None `
+            /p:WindowsAppSDKSelfContained=true `
+            /p:WinVersion=$version `
+            "/p:PublishDir=$publish\"
+        if ($LASTEXITCODE -ne 0) { throw "MSBuild publish failed." }
+    }
+    else {
+        Write-Output "Using dotnet publish (no Visual Studio MSBuild found)."
+        dotnet publish $project `
+            -c Release `
+            -r $Runtime `
+            --self-contained true `
+            -p:WindowsPackageType=None `
+            -p:WindowsAppSDKSelfContained=true `
+            -p:WinVersion=$version `
+            -o $publish
+        if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed." }
+    }
 }
 finally {
     Pop-Location

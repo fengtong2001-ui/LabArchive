@@ -14,7 +14,7 @@
     <!-- Portable zip: no MSIX, no installer, the app carries the Windows App SDK itself. -->
     <WindowsPackageType>None</WindowsPackageType>
     <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
-    <EnableMsixTooling>false</EnableMsixTooling>
+    <EnableMsixTooling>true</EnableMsixTooling>
     <!-- XAML tooling emits advisory warnings that must not block packaging. -->
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
     <!-- WinUI generates fields in InitializeComponent; nullable analysis cannot see them. -->
