@@ -3,6 +3,7 @@ name: Windows
 on:
   push:
     branches: [main]
+    tags: ["win-v*"]
   pull_request:
   workflow_dispatch:
 
@@ -25,6 +26,9 @@ jobs:
 
   package:
     runs-on: windows-latest
+    # The tag push creates the Release, so the token needs write access to contents.
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
