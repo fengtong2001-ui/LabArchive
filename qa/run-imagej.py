@@ -11,7 +11,7 @@ a=p.parse_args()
 a.out.mkdir(parents=True,exist_ok=True)
 assert not list(a.out.iterdir()), "use an empty output directory"
 root=a.out.resolve()
-classes=Path(__file__).with_name('CloudImageJ.java').resolve()
+classes=Path(__file__).with_name('LabImageJ.java').resolve()
 A=root/'WFS1'/'WB'/'实验 甲';B=root/'GCNT3'/'qPCR'/'实验 乙'
 name='同名,图.pgm'
 for d,v in [(A,[12,20,28,36]),(B,[95,95,95,95])]:

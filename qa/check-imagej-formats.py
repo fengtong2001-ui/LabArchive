@@ -17,7 +17,7 @@ def tiff(out,pixels,floating=False):
     ifd=struct.pack('<H',len(fields))+b''.join(struct.pack('<HHII',k,t,1,v) for k,t,v in fields)+struct.pack('<I',0)
     out.write_bytes(b'II'+struct.pack('<HI',42,8)+ifd+body)
 def invoke(src,spool):
-    args=['java','-Djava.awt.headless=true','-cp',str(jar),str(root/'qa/CloudImageJ.java'),str(macro),
+    args=['java','-Djava.awt.headless=true','-cp',str(jar),str(root/'qa/LabImageJ.java'),str(macro),
           'FULL','窗口名字与磁盘不同',str(src),str(src),str(spool)]
     return subprocess.run(args,capture_output=True,text=True,timeout=25)
 def measure(src,spool):

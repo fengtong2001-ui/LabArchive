@@ -10,7 +10,7 @@ import ij.io.Opener;
 import ij.macro.Interpreter;
 import ij.measure.ResultsTable;
 import java.nio.file.*;
-class CloudImageJ {
+class LabImageJ {
  public static void main(String[] args) throws Exception {
    Path macro=Path.of(args[0]);
    String cfg=args[1];

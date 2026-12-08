@@ -12,7 +12,7 @@ with tempfile.TemporaryDirectory(prefix='lab-measurement-spool-') as t:
  for d in [a,b,box]:d.mkdir()
  for d,pix in [(a,95),(b,5)]:
   (d/'同名.pgm').write_text('P2\n2 2\n255\n'+' '.join([str(pix)]*4)+'\n')
- cmd=['java','-Djava.awt.headless=true','-cp',str(jar),str(root/'qa/CloudImageJ.java'),str(macro),'FULL','同名-1.pgm',str(a/'同名.pgm'),str(b/'同名.pgm')]
+ cmd=['java','-Djava.awt.headless=true','-cp',str(jar),str(root/'qa/LabImageJ.java'),str(macro),'FULL','同名-1.pgm',str(a/'同名.pgm'),str(b/'同名.pgm')]
  bad=subprocess.run(cmd+['-'],capture_output=True,text=True,timeout=25)
  assert bad.returncode!=0 and 'Start this image from Lab Archive' in bad.stdout
  wrong=cmd.copy()

@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys,tempfile,subprocess,csv
 jar,macro=map(lambda p:Path(p).resolve(),sys.argv[1:])
-source=Path(__file__).resolve().with_name('CloudImageJ.java')
+source=Path(__file__).resolve().with_name('LabImageJ.java')
 with tempfile.TemporaryDirectory(prefix="lab-archive-directory-replacement-") as td:
  d=Path(td)/'实验丙';d.mkdir()
  f=d/'图.pgm';f.write_text('P2\n2 2\n255\n95 95 95 95\n')

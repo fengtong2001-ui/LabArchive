@@ -5,7 +5,7 @@ import ij.WindowManager;
 import ij.io.Opener;
 import ij.macro.Interpreter;
 import java.nio.file.*;
-class CloudImageJStart {
+class LabImageJStart {
     private static String substitute(String program,String line,String replacement) {
         if(program.indexOf(line)<0 || program.indexOf(line)!=program.lastIndexOf(line))
             throw new IllegalStateException("Headless adapter does not recognize expected GUI statement");

@@ -94,7 +94,7 @@ func testOriginalImageJLinked() throws {
     try f.createDirectory(at:home,withIntermediateDirectories:true)
     defer{try? f.removeItem(at:home)}
     let base=FolderArchive.canonical(home)
-    let producer=URL(fileURLWithPath:"qa/CloudImageJ.java").standardizedFileURL.path
+    let producer=URL(fileURLWithPath:"qa/LabImageJ.java").standardizedFileURL.path
     let macro=URL(fileURLWithPath:"mac/Resources/ImageJ-保存本图测量结果.ijm").standardizedFileURL.path
     let image="样本,图.pgm"
     let pairs=[("甲",12),("乙",95),("替换",99)]

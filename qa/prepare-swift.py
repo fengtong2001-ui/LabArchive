@@ -21,7 +21,7 @@ grab('FormulaPointing',stop='struct FormulaBarField')
 for f,stop in [('NativeRoundTrip','struct NativeRoundTripSheet'),('SpecialistFormats','struct AssayPane')]:
  s=(src/(f+'.swift')).read_text()
  x=s[s.index('    var url:URL?'):]; e=x.index('\n    }')+len('\n    }')
- grab(f,stop=stop,changes=[(x[:e],'    var url:URL? { nil } // Cloud QA excludes NSWorkspace app routing.')])
+ grab(f,stop=stop,changes=[(x[:e],'    var url:URL? { nil } // Core QA excludes NSWorkspace app routing.')])
 grab('OriginalSave',changes=[('modSeconds=raw.st_mtimespec.tv_sec;modNanos=raw.st_mtimespec.tv_nsec','modSeconds=raw.st_mtim.tv_sec;modNanos=raw.st_mtim.tv_nsec'),('changeSeconds=raw.st_ctimespec.tv_sec;changeNanos=raw.st_ctimespec.tv_nsec','changeSeconds=raw.st_ctim.tv_sec;changeNanos=raw.st_ctim.tv_nsec')])
 grab("WorkbookEdit",changes=[('node.attribute(forName:name)?.stringValue','node.attribute(forName:name)?.stringValue ?? node.attributes?.first{$0.name == name}?.stringValue')])
 grab('ExperimentDestination',stop='enum ImageJHandoff')

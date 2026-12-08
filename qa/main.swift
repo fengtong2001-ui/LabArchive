@@ -122,7 +122,7 @@ do {
     try testImageJNaming()
     try testImageJLauncherChoice()
     try testOriginalImageJLinked()
-    print("PASS: cloud Swift regression with Linux test adapters")
+    print("PASS: Swift core regression with Linux test adapters")
     if CommandLine.arguments.count == 2 {
         try auditProducedResults(URL(fileURLWithPath:CommandLine.arguments[1],isDirectory:true))
     }

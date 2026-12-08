@@ -7,7 +7,7 @@ start=resource/'LabArchive-ImageJ-Start.ijm'
 shortcut=resource/'LabArchive-ImageJ-Shortcut.ijm'
 measure=next(resource.glob('ImageJ-*.ijm'))
 def launch(actual,expected,spool):
-    return subprocess.run(['java','-Djava.awt.headless=true','-cp',str(jar),str(root/'qa/CloudImageJStart.java'),
+    return subprocess.run(['java','-Djava.awt.headless=true','-cp',str(jar),str(root/'qa/LabImageJStart.java'),
         str(start),str(shortcut),str(actual),str(expected),str(spool),str(measure)],
         capture_output=True,text=True,timeout=25)
 with tempfile.TemporaryDirectory() as temp:
