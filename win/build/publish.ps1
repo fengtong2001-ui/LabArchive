@@ -22,15 +22,22 @@ if (Test-Path $publish) { Remove-Item $publish -Recurse -Force }
 New-Item -ItemType Directory -Path $publish -Force | Out-Null
 
 $project = Join-Path $winRoot "src/LabArchive.App/LabArchive.App.csproj"
-dotnet publish $project `
-    -c Release `
-    -r $Runtime `
-    --self-contained true `
-    -p:WindowsPackageType=None `
-    -p:WindowsAppSDKSelfContained=true `
-    -p:WinVersion=$version `
-    -o $publish
-if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed." }
+# win/global.json pins the .NET 8 SDK; Windows App SDK 1.6 does not build with newer SDK layouts.
+Push-Location $winRoot
+try {
+    dotnet publish $project `
+        -c Release `
+        -r $Runtime `
+        --self-contained true `
+        -p:WindowsPackageType=None `
+        -p:WindowsAppSDKSelfContained=true `
+        -p:WinVersion=$version `
+        -o $publish
+    if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed." }
+}
+finally {
+    Pop-Location
+}
 
 # The release notes section is part of the artifact contract: the in-app updater reads it.
 $notes = Join-Path $winRoot "RELEASENOTES.md"
