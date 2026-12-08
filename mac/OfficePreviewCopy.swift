@@ -155,6 +155,12 @@ func verifyOfficePreviewCopyFixture(_ dir:URL)throws {
           let png=zipPart(ppt,p.images[0].path),png.prefix(8)==Data([137,80,78,71,13,10,26,10]),
           let q=OfficePreviewCopy.content(ppt,page:pages[1]),q.text=="第甲页",q.images.isEmpty
     else{throw ReadIssue("PPT 顺序、文字或可复制图片不符："+String(describing:pages))}
+    let folder=FileManager.default.temporaryDirectory.appendingPathComponent("labarchive-single-"+UUID().uuidString,isDirectory:true)
+    defer{try? FileManager.default.removeItem(at:folder)}
+    guard let one=OfficePreviewCopy.singleSlideCopy(ppt,index:0,folder:folder),
+          OfficePreviewCopy.slides(one).map({$0.part})==["ppt/slides/slide2.xml"],
+          OfficePreviewCopy.content(one,page:pages[0])?.text=="第乙页｜批次 0007\n第二段"
+    else{throw ReadIssue("单页副本的页面或内容不符")}
     let x=dir.appendingPathComponent("复制预览.xlsx")
     guard let first=sheetList(x).first,let grid=xlsxPreview(x,first),
           grid.display[1][1]=="缓存：113",grid.display[1][2]=="=A1",
@@ -171,16 +177,14 @@ func verifyOfficePreviewCopyFixture(_ dir:URL)throws {
 }
 
 struct OfficeSlideElement:Identifiable{
-    enum Content{case text(String,Double,String?,String),image(OfficeCopyImage)}
+    enum Content{case text(String),image(OfficeCopyImage)}
     let id:Int
     let box:CGRect
     let rotation:Double
-    let fill:String?
     let content:Content
 }
 struct OfficeSlideScene{
     let size:CGSize
-    let background:String?
     let elements:[OfficeSlideElement]
     let approximate:Bool
 }
@@ -204,11 +208,6 @@ extension OfficePreviewCopy {
         let o=kids(t,offset,ns:drawNS).first,e=kids(t,extent,ns:drawNS).first
         guard let x=num(o,"x"),let y=num(o,"y"),let w=num(e,"cx"),let h=num(e,"cy"),w>0,h>0 else{return nil}
         return CGRect(x:x,y:y,width:w,height:h)
-    }
-    private static func rgb(_ node:XMLElement)->String?{
-        descendants(node).first(where:{$0.localName=="srgbClr" && drawNS.contains($0.uri ?? "")}).flatMap{attr($0,"val")}.flatMap{
-            $0.count==6 && UInt32($0,radix:16) != nil ? $0:nil
-        }
     }
     private static func transform(_ shape:XMLElement)->XMLElement? {
         kids(shape,"spPr",ns:pptNS).first.flatMap{kids($0,"xfrm",ns:drawNS).first}
@@ -241,9 +240,6 @@ extension OfficePreviewCopy {
         let layoutPath=relationships(file,page.part,type:"slideLayout",under:"ppt/slideLayouts/").values.sorted().first
         let layout=layoutPath.flatMap{elements(file,$0)}
         let master=layoutPath.flatMap{relationships(file,$0,type:"slideMaster",under:"ppt/slideMasters/").values.sorted().first}.flatMap{elements(file,$0)}
-        let background=[root,layout,master].compactMap{$0}.compactMap{ node in
-            kids(node,"cSld",ns:pptNS).first.flatMap{kids($0,"bg",ns:pptNS).first}.flatMap{rgb($0)}
-        }.first
         var result:[OfficeSlideElement]=[],approximate=false
         func walk(_ node:XMLElement, origin:CGPoint = .zero, scale:CGSize = .init(width:1,height:1),level:Int=0){
             guard level<12,result.count<100 else{approximate=true;return}
@@ -283,19 +279,41 @@ extension OfficePreviewCopy {
                         }.joined()
                     }.joined(separator:"\n")
                     guard !text.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty,text.utf8.count<=100_000 else{continue}
-                    let properties=descendants(body).filter{$0.localName=="rPr" && drawNS.contains($0.uri ?? "")}
-                    let font=properties.lazy.compactMap{num($0,"sz")}.first ?? (placeholder(shape)?.1.lowercased().contains("title")==true ? 3200:1800)
-                    let alignment=paragraphs.first.flatMap{kids($0,"pPr",ns:drawNS).first}.flatMap{attr($0,"algn")} ?? "l"
-                    content = .text(text,font/100,properties.first.flatMap{rgb($0)},alignment)
+                    content = .text(text)
                 }else{approximate=true;continue}
-                let fill=kids(shape,"spPr",ns:pptNS).first.flatMap{kids($0,"solidFill",ns:drawNS).first}.flatMap{rgb($0)}
-                result.append(.init(id:result.count,box:b,rotation:rot,fill:fill,content:content))
+                result.append(.init(id:result.count,box:b,rotation:rot,content:content))
             }
         }
         walk(tree)
-        return .init(size:.init(width:w,height:h),background:background,elements:result,approximate:approximate)
+        return .init(size:.init(width:w,height:h),elements:result,approximate:approximate)
     }
 
+    // 只保留第 index 页的副本，交给系统渲染单页底图；原文件不改动。
+    static func singleSlideCopy(_ file:URL,index:Int,folder:URL)->URL?{
+        guard let bytes=zipPart(file,"ppt/presentation.xml",max:4_000_000),
+              let document=try? XMLDocument(data:bytes,options:[.nodeLoadExternalEntitiesNever]),
+              let root=document.rootElement(),
+              root.localName=="presentation",pptNS.contains(root.uri ?? ""),
+              let list=kids(root,"sldIdLst",ns:pptNS).first else{return nil}
+        let slides=kids(list,"sldId",ns:pptNS)
+        guard slides.indices.contains(index) else{return nil}
+        for (i,node) in slides.enumerated() where i != index {node.detach()}
+        let copy=folder.appendingPathComponent("slide.pptx")
+        let parts=folder.appendingPathComponent("ppt",isDirectory:true)
+        do {
+            try FileManager.default.createDirectory(at:parts,withIntermediateDirectories:true)
+            try document.xmlData.write(to:parts.appendingPathComponent("presentation.xml"))
+            try FileManager.default.copyItem(at:file,to:copy)
+        } catch {return nil}
+        let zip=Process()
+        zip.executableURL=URL(fileURLWithPath:"/usr/bin/zip")
+        zip.arguments=["-q","-X",copy.path,"ppt/presentation.xml"]
+        zip.currentDirectoryURL=folder
+        zip.standardOutput=FileHandle.nullDevice;zip.standardError=FileHandle.nullDevice
+        do { try zip.run() } catch {return nil}
+        zip.waitUntilExit()
+        return zip.terminationStatus==0 ? copy:nil
+    }
     static func sheetPictures(_ url:URL,sheet:XSheet)->[OfficeSheetPicture] {
         let drawings=relationships(url,sheet.path,type:"drawing",under:"xl/drawings/")
         var result:[OfficeSheetPicture]=[]

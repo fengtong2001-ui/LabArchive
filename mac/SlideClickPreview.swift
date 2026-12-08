@@ -2,6 +2,7 @@ import AppKit
 import SwiftUI
 import ImageIO
 import UniformTypeIdentifiers
+import QuickLookThumbnailing
 
 enum OfficeImageClipboard{
     @MainActor static func write(_ bytes:Data,to board:NSPasteboard)->Bool{
@@ -36,11 +37,26 @@ enum OfficeImageClipboard{
         return b.setString(text,forType:.string)
     }
 }
+// 底图和「原版预览」用同一个系统渲染器：只保留这一页，交给 Quick Look 出图。
+enum SlidePicture {
+    static func render(_ file:URL,index:Int,size:CGSize)async->CGImage?{
+        let folder=FileManager.default.temporaryDirectory.appendingPathComponent("labarchive-slide-"+UUID().uuidString,isDirectory:true)
+        defer{try? FileManager.default.removeItem(at:folder)}
+        let copy=await Task.detached{()->URL? in
+            OfficePreviewCopy.singleSlideCopy(file,index:index,folder:folder)
+        }.value
+        guard let copy else{return nil}
+        let width:CGFloat=2000
+        let request=QLThumbnailGenerator.Request(fileAt:copy,size:CGSize(width:width,height:width*size.height/size.width),scale:1,representationTypes:.thumbnail)
+        return try? await QLThumbnailGenerator.shared.generateBestRepresentation(for:request).cgImage
+    }
+}
 struct SlideClickPreview:View {
     let file:URL
     @LabState private var pages:[OfficeCopyPage]=[]
     @LabState private var page:OfficeCopyPage?=nil
     @LabState private var current:OfficeSlideScene?=nil
+    @LabState private var picture:CGImage?=nil
     @LabState private var loading=true
     @LabState private var showPrint=false
     @LabState private var feedback=""
@@ -68,12 +84,12 @@ struct SlideClickPreview:View {
             Divider()
             if showPrint {QuickPane(url:file)}
             else if loading {ProgressView("正在打开幻灯片…").frame(maxWidth:.infinity,maxHeight:.infinity)}
-            else if let current,!current.elements.isEmpty {
+            else if let current,let picture {
                 GeometryReader{ proxy in
                     let w=max(1,proxy.size.width-24),h=max(1,proxy.size.height-24)
                     let scale=min(w/current.size.width,h/current.size.height)*zoom
                     ScrollView([.horizontal,.vertical]){
-                        slide(current,scale:scale).padding(10)
+                        slide(current,picture:picture,scale:scale).padding(10)
                             .frame(minWidth:proxy.size.width,minHeight:proxy.size.height)
                     }
                 }.background(Color.primary.opacity(0.06))
@@ -110,11 +126,15 @@ struct SlideClickPreview:View {
         }
         .task(id:page){
             guard let page else{return}
-            current=nil;loading=true;clearSelection()
+            current=nil;picture=nil;loading=true;clearSelection()
             let u=file
+            let index=pages.firstIndex(of:page) ?? 0
             let scene=await Task.detached{OfficePreviewCopy.slideScene(u,page:page)}.value
             guard !Task.isCancelled else{return}
-            current=scene;loading=false
+            current=scene
+            if let scene {picture=await SlidePicture.render(u,index:index,size:scene.size)}
+            guard !Task.isCancelled else{return}
+            loading=false
         }
     }
     var footer:String{
@@ -124,14 +144,14 @@ struct SlideClickPreview:View {
         if current?.elements.isEmpty != false{return "此页没有支持点选复制的文字框或图片。"}
         return selected != nil ? "已选中 · ⌘C 复制" : "单击选中 · ⌘C 或右键复制"
     }
-    private func slide(_ scene:OfficeSlideScene,scale:Double)->some View{
+    private func slide(_ scene:OfficeSlideScene,picture:CGImage,scale:Double)->some View{
         let width=scene.size.width*scale,height=scene.size.height*scale
         return ZStack(alignment:.topLeading){
-            (color(scene.background) ?? Color.white)
+            Image(decorative:picture,scale:1).resizable()
                 .frame(width:width,height:height)
                 .contentShape(Rectangle()).onTapGesture{clearSelection()}
-            // The ring is outside the text box and behind every rendered element.
-            // This also protects text from overlapping shapes or adjacent labels.
+            // The page is drawn by the system renderer. The ring stays outside the text box,
+            // and the click areas above are transparent, so nothing covers the page content.
             if let selected,let item=scene.elements.first(where:{$0.id==selected}) {
                 let box=SlideOutlineGeometry.outside(CGRect(x:0,y:0,width:max(1,item.box.width*scale),
                                                             height:max(1,item.box.height*scale)))
@@ -144,7 +164,7 @@ struct SlideClickPreview:View {
             }
             ZStack(alignment:.topLeading){
                 ForEach(scene.elements){item in
-                    element(item,scale:scale).frame(width:max(1,item.box.width*scale),height:max(1,item.box.height*scale))
+                    element(item).frame(width:max(1,item.box.width*scale),height:max(1,item.box.height*scale))
                         .rotationEffect(.degrees(item.rotation))
                         .position(x:item.box.midX*scale,y:item.box.midY*scale)
                 }
@@ -153,28 +173,20 @@ struct SlideClickPreview:View {
             .overlay(Rectangle().strokeBorder(.black.opacity(0.16),lineWidth:1).allowsHitTesting(false))
             .shadow(color:.black.opacity(0.18),radius:9,y:3)
     }
-    @ViewBuilder private func element(_ item:OfficeSlideElement,scale:Double)->some View{
+    private func element(_ item:OfficeSlideElement)->some View{
+        Button {
+            select(item.id)
+        } label:{
+            Color.clear.contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityLabel(label(item))
+            .accessibilityAddTraits(selected==item.id ? .isSelected : [])
+            .help("单击选中，按 ⌘C 复制")
+            .contextMenu{Button("复制"){select(item.id);copySelected()}}
+    }
+    private func label(_ item:OfficeSlideElement)->String{
         switch item.content {
-        case .text(let text,let pt,let ink,let align):
-            let horizontal:Alignment=align=="ctr" ? .top : (align=="r" ? .topTrailing : .topLeading)
-            let font=max(4,min(140,pt*12700*scale))
-            Button {
-                select(item.id)
-            } label:{
-                Text(text).font(.system(size:font))
-                    .multilineTextAlignment(align=="ctr" ? .center : (align=="r" ? .trailing : .leading))
-                    .foregroundStyle(color(ink) ?? Color.black)
-                    .padding(.horizontal,min(5,font/4))
-                    .frame(maxWidth:.infinity,maxHeight:.infinity,alignment:horizontal)
-                    .background(color(item.fill) ?? .clear)
-                    .contentShape(Rectangle()).clipped()
-            }.buttonStyle(.plain).accessibilityLabel("文字："+text)
-                .accessibilityAddTraits(selected==item.id ? .isSelected : [])
-                .help("单击选中，按 ⌘C 复制")
-                .contextMenu{Button("复制"){select(item.id);copySelected()}}
-        case .image(let source):
-            ClickCopyBitmap(url:file,item:source,selected:selected==item.id,
-                            onSelect:{select(item.id)},onCopy:{select(item.id);copySelected()})
+        case .text(let text): return "文字："+text
+        case .image(let image): return "图片："+image.name
         }
     }
     private func select(_ id:Int){
@@ -185,15 +197,11 @@ struct SlideClickPreview:View {
     private func copySelected(){
         guard let id=selected,let item=current?.elements.first(where:{$0.id==id}),!showPrint else{return}
         switch item.content {
-        case .text(let text,_,_,_):
+        case .text(let text):
             feedback=PreviewClipboard.text(text) ? "已复制文字":"复制失败，请重试。"
         case .image(let image):
             request=image
         }
-    }
-    private func color(_ hex:String?)->Color?{
-        guard let hex,let v=UInt32(hex,radix:16) else{return nil}
-        return Color(red:Double((v>>16)&255)/255,green:Double((v>>8)&255)/255,blue:Double(v&255)/255)
     }
 }
 struct ClickCopyBitmap:View {
