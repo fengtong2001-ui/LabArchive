@@ -1,0 +1,89 @@
+<UserControl
+    x:Class="LabArchive.DeskSpike.SceneView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:LabArchive.DeskSpike"
+    RequestedTheme="Dark"
+    IsTabStop="True">
+    <Grid Background="#242725">
+        <Grid x:Name="Workspace">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Border Padding="28,15" Background="#202321" BorderBrush="#333834" BorderThickness="0,0,0,1">
+                <Grid ColumnSpacing="18">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="实验室台面" FontSize="21" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <TextBox x:Name="Search" Grid.Column="1" Width="240" PlaceholderText="搜索纸张"
+                             AutomationProperties.Name="搜索纸张" TextChanged="SearchChanged" />
+                    <ToggleButton x:Name="StressToggle" Grid.Column="2" Content="200 张压力测试"
+                                  Checked="StressChanged" Unchecked="StressChanged" />
+                    <TextBlock x:Name="FrameRate" Grid.Column="3" MinWidth="64" VerticalAlignment="Center"
+                               Text="— FPS" FontFamily="Consolas" Foreground="#B9C9BD" />
+                </Grid>
+            </Border>
+            <Grid x:Name="Viewport" Grid.Row="1" Background="#242725" SizeChanged="ViewportResized"
+                  PointerPressed="BeginPointer" PointerMoved="MovePointer" PointerReleased="EndPointer"
+                  PointerCanceled="CancelPointer" PointerCaptureLost="CancelPointer" PointerExited="ExitPointer"
+                  PointerWheelChanged="ZoomPointer">
+                <Border x:Name="Backdrop" Margin="-8" IsHitTestVisible="False">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Color="#323734" Offset="0" />
+                            <GradientStop Color="#252925" Offset="0.54" />
+                            <GradientStop Color="#1C1F1D" Offset="1" />
+                        </LinearGradientBrush>
+                    </Border.Background>
+                </Border>
+                <Canvas x:Name="World">
+                    <Canvas.RenderTransform>
+                        <CompositeTransform x:Name="Camera" />
+                    </Canvas.RenderTransform>
+                    <Grid x:Name="Desk" Width="1300" Height="680" IsHitTestVisible="False">
+                        <Polygon Points="27,623 1246,623 1272,660 54,660 20,646" Fill="#30000000" />
+                        <Polygon Points="14,603 65,20 65,54 14,633" Fill="#413D34" />
+                        <Polygon Points="14,603 1249,603 1249,633 14,633" Stroke="#494339" StrokeThickness="1">
+                            <Polygon.Fill>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                    <GradientStop Color="#61594B" Offset="0" />
+                                    <GradientStop Color="#39362E" Offset="1" />
+                                </LinearGradientBrush>
+                            </Polygon.Fill>
+                        </Polygon>
+                        <!-- 673 units of tabletop depth project to 583 at a 60-degree elevation. -->
+                        <Polygon Points="65,20 1300,20 1249,603 14,603" Stroke="#817562" StrokeThickness="1">
+                            <Polygon.Fill>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#777263" Offset="0" />
+                                    <GradientStop Color="#6B6455" Offset="0.48" />
+                                    <GradientStop Color="#5B5548" Offset="1" />
+                                </LinearGradientBrush>
+                            </Polygon.Fill>
+                        </Polygon>
+                        <Polyline Points="22,596 1244,596 1294,26" Stroke="#358F8271" StrokeThickness="1" />
+                    </Grid>
+                    <Canvas x:Name="Items" />
+                </Canvas>
+            </Grid>
+            <Border Grid.Row="2" Padding="28,10" Background="#202321" BorderBrush="#333834" BorderThickness="0,1,0,0">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="拖动空白平移 · 滚轮缩放 · 双击纸张编辑"
+                               TextTrimming="CharacterEllipsis" Foreground="#B0B8B0" FontSize="12" />
+                    <TextBlock x:Name="Status" Grid.Column="1" Foreground="#B0B8B0" FontSize="12" />
+                </Grid>
+            </Border>
+        </Grid>
+        <local:EditorOverlay x:Name="Editor" Visibility="Collapsed" />
+    </Grid>
+</UserControl>
