@@ -1,0 +1,278 @@
+{
+  "schemaVersion": 1,
+  "name": "实验台面 · 示例",
+  "canvas": {
+    "width": 2560,
+    "height": 1600,
+    "aspect": "wide16x10",
+    "safeArea": {
+      "minX": 150,
+      "minY": 130,
+      "maxX": 2410,
+      "maxY": 1470
+    }
+  },
+  "objects": [
+    {
+      "kind": "folderStack",
+      "count": 6,
+      "state": "half",
+      "id": "folder-01",
+      "label": "样品采集",
+      "layer": "stacks",
+      "position": {
+        "x": 556.399495470851,
+        "y": 531.3999071669082
+      },
+      "rotation": 5.129892349243164,
+      "z": 0,
+      "size": {
+        "x": 400,
+        "y": 350
+      },
+      "visible": true
+    },
+    {
+      "kind": "folderStack",
+      "count": 4,
+      "state": "half",
+      "id": "folder-02",
+      "label": "仪器校准",
+      "layer": "stacks",
+      "position": {
+        "x": 1031.1671351950465,
+        "y": 520.405220563362
+      },
+      "rotation": -1.240656852722168,
+      "z": 1,
+      "size": {
+        "x": 400,
+        "y": 350
+      },
+      "visible": true
+    },
+    {
+      "kind": "folderStack",
+      "count": 9,
+      "state": "open",
+      "id": "folder-03",
+      "label": "缓冲液配制",
+      "layer": "stacks",
+      "position": {
+        "x": 1526.243812127799,
+        "y": 529.7126532148818
+      },
+      "rotation": 6.635847091674805,
+      "z": 2,
+      "size": {
+        "x": 400,
+        "y": 350
+      },
+      "visible": true
+    },
+    {
+      "kind": "sheet",
+      "variant": "flat",
+      "thickness": 8,
+      "cornerCurl": 0.12,
+      "creasePosition": 0.5,
+      "id": "sheet-01",
+      "label": "样品登记",
+      "layer": "props_near",
+      "position": {
+        "x": 2016.8905140277452,
+        "y": 534.5935698103408
+      },
+      "rotation": -11.09341311454773,
+      "z": 3,
+      "size": {
+        "x": 330,
+        "y": 440
+      },
+      "visible": true
+    },
+    {
+      "kind": "sheet",
+      "variant": "flat",
+      "thickness": 16,
+      "cornerCurl": 0.12,
+      "creasePosition": 0.5,
+      "id": "sheet-02",
+      "label": "温度巡检",
+      "layer": "props_near",
+      "position": {
+        "x": 563.0997694614821,
+        "y": 1085.3967136788865
+      },
+      "rotation": 1.14373779296875,
+      "z": 4,
+      "size": {
+        "x": 330,
+        "y": 440
+      },
+      "visible": true
+    },
+    {
+      "kind": "sheet",
+      "variant": "creased",
+      "thickness": 4,
+      "cornerCurl": 0.12,
+      "creasePosition": 0.5,
+      "id": "sheet-03",
+      "label": "光谱扫描",
+      "layer": "props_near",
+      "position": {
+        "x": 1031.5073651831447,
+        "y": 1068.0362181115647
+      },
+      "rotation": 12.073737621307373,
+      "z": 5,
+      "size": {
+        "x": 330,
+        "y": 440
+      },
+      "visible": true
+    },
+    {
+      "kind": "sheet",
+      "variant": "curled_corner",
+      "thickness": 8,
+      "cornerCurl": 0.12,
+      "creasePosition": 0.5,
+      "id": "sheet-04",
+      "label": "离心记录",
+      "layer": "props_near",
+      "position": {
+        "x": 1512.604850812644,
+        "y": 1063.370224421074
+      },
+      "rotation": 6.707763671875,
+      "z": 6,
+      "size": {
+        "x": 330,
+        "y": 440
+      },
+      "visible": true
+    },
+    {
+      "kind": "sheet",
+      "variant": "flat",
+      "thickness": 32,
+      "cornerCurl": 0.12,
+      "creasePosition": 0.5,
+      "id": "sheet-05",
+      "label": "器材清单",
+      "layer": "props_near",
+      "position": {
+        "x": 1999.3720814105577,
+        "y": 1064.368210737755
+      },
+      "rotation": -6.6974780559539795,
+      "z": 7,
+      "size": {
+        "x": 330,
+        "y": 440
+      },
+      "visible": true
+    },
+    {
+      "kind": "shelf",
+      "groups": [
+        {
+          "name": "实验记录",
+          "boxes": [
+            {
+              "id": "rack-01-box-01",
+              "label": "缓冲液配方",
+              "folderId": "folder-01",
+              "occupied": true
+            },
+            {
+              "id": "rack-01-box-02",
+              "label": "温度巡检",
+              "occupied": false
+            },
+            {
+              "id": "rack-01-box-03",
+              "label": "光谱扫描",
+              "occupied": false
+            }
+          ]
+        },
+        {
+          "name": "样品档案",
+          "boxes": [
+            {
+              "id": "rack-01-box-04",
+              "label": "低温样品",
+              "folderId": "folder-02",
+              "occupied": true
+            },
+            {
+              "id": "rack-01-box-05",
+              "label": "待检样品",
+              "occupied": false
+            },
+            {
+              "id": "rack-01-box-06",
+              "label": "留样交接",
+              "occupied": false
+            }
+          ]
+        },
+        {
+          "name": "仪器日志",
+          "boxes": [
+            {
+              "id": "rack-01-box-07",
+              "label": "离心记录",
+              "occupied": false
+            },
+            {
+              "id": "rack-01-box-08",
+              "label": "显微观察",
+              "occupied": false
+            },
+            {
+              "id": "rack-01-box-09",
+              "label": "设备点检",
+              "occupied": false
+            }
+          ]
+        }
+      ],
+      "id": "rack-01",
+      "label": "墙面资料架",
+      "layer": "rack_wall",
+      "position": {
+        "x": 1280,
+        "y": 200
+      },
+      "rotation": 0,
+      "z": 0,
+      "size": {
+        "x": 1023,
+        "y": 91
+      },
+      "visible": true
+    },
+    {
+      "kind": "drawer",
+      "state": "mid",
+      "id": "drawer-01",
+      "label": "低温样品抽屉",
+      "layer": "cabinet",
+      "position": {
+        "x": 250,
+        "y": 1200
+      },
+      "rotation": 0,
+      "z": 0,
+      "size": {
+        "x": 460,
+        "y": 430
+      },
+      "visible": true
+    }
+  ]
+}

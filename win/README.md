@@ -15,14 +15,19 @@ LabArchive-win-0.3.0-x64.zip       Windows（绿色免安装）
 win/
 ├── version.props                  Windows 版本号（发布脚本和打包都读这里）
 ├── RELEASENOTES.md                更新公告，按 # 版本号 分节
-├── LabArchive.sln                 仅含核心库和核心测试（可在任意系统上构建）
+├── LabArchive.sln                 仅含跨平台库和测试（可在任意系统上构建）
 ├── src/
 │   ├── LabArchive.Core/           可移植逻辑，不引用 WinUI
+│   ├── LabArchive.Scene/          2.0 台面场景内核：投影、布局、命中、JSON（纯 net8.0）
 │   └── LabArchive.App/            WinUI 3 界面，只能在 Windows 上构建
-├── tests/LabArchive.Core.Tests/   xUnit 测试，Linux / macOS / Windows 都能跑
+├── tests/
+│   ├── LabArchive.Core.Tests/     xUnit 测试，Linux / macOS / Windows 都能跑
+│   └── LabArchive.Scene.Tests/    场景内核测试
 ├── build/publish.ps1              出绿色 zip
 └── artifacts/                     打包输出（已忽略）
 ```
+
+2.0 场景文档样例在仓库根目录 `samples/scene.json`。
 
 `LabArchive.App` 不在解决方案里，因为它的目标框架是 `net8.0-windows`，放进解决方案会让非 Windows 机器上的 `dotnet test` 失败。
 
@@ -33,6 +38,15 @@ win/
 ```sh
 dotnet test win/LabArchive.sln
 ```
+
+场景内核单独跑：
+
+```powershell
+C:\Users\FT\.dotnet\dotnet.exe test win\tests\LabArchive.Scene.Tests\LabArchive.Scene.Tests.csproj -c Release --nologo
+```
+
+坐标、投影公式、图层、布局、命中和 JSON schema 见
+[`src/LabArchive.Scene/README.md`](src/LabArchive.Scene/README.md)。
 
 Windows 包（需要 Windows，或者在 GitHub Actions 的 `windows-latest` 上跑）：
 
@@ -71,6 +85,8 @@ pwsh win/build/publish.ps1
 已验证（本机 macOS，`dotnet test`）：核心库的 CSV/TSV 方言、原样字节保留、UTF-8/UTF-16 BOM 校验、截断预览、扫描分组、多词搜索、目录替换检测、自然排序。
 
 已验证（本机 Windows，`dotnet test`）：上述全部用例，另外还有 Windows 下的文件系统身份（`GetFileInformationByHandle`）、备份与原子替换。
+
+已验证（本机 Windows，`dotnet test`）：场景内核的投影 golden 值、反投影、旋转矩形命中、确定性布局、JSON round-trip 与中文名（103 个用例）。
 
 已验证（本机 Windows，手动操作界面）：打开档案、文件夹树、分组列表、多词搜索、按类型筛选（与搜索叠加生效）、文本预览、CSV/TSV 表格预览（逗号与分号两种方言）、图片预览、进入编辑、修改单元格后保存到原文件（备份生成且内容为改动前版本，其余行原样保留）、保存后列表与预览自动刷新、升级后弹出更新公告。
 
