@@ -1,3 +1,0 @@
-$TMP/qa/RoomQA.app: replacing existing signature
-$TMP/qa/RoomQA.app
-qa-build=0
