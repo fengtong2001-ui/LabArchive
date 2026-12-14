@@ -1,0 +1,15 @@
+PASS build inputs: 22 Swift sources, one app entry point, app icon, 3 Office templates, 3 ImageJ macros and separate plist
+layout=0
+$TMP/.labarchive-build-TEMP/Classic.app: replacing existing signature
+PASS build inputs: 22 Swift sources, one app entry point, app icon, 3 Office templates, 3 ImageJ macros and separate plist
+Built and locally signed candidate at $TMP/Classic.app
+build=0
+FAIL: 无法协调原文件的写入，未覆盖。（未能将文件“待保存.csv”保存到文件夹“原件保存验证”中。）
+PASS: archive group order, multiword path and name search, type filters and current-folder selection
+PASS: keyboard formula reference context, reversed ranges, and reference locks
+PASS: XLSX styles with blank cells, formula preservation, relative fills and 13 added formula cases
+folder=2
+FAIL: 剪贴板未保留原始 PNG 字节
+PASS read-only PPTX slide order, text and embedded bitmap; XLSX rectangles, identifiers, cached values, empty cells and images; DOCX text and image; external links ignored
+PASS slide selection outline stays outside text at small and normal scales
+preview=2
